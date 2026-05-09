@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GP-1 · Gerente de Produção</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f0e;
+    --surface: #141714;
+    --panel: #1a1d1a;
+    --border: #2a2f2a;
+    --accent: #c8f542;
+    --accent-dim: #8aaa2a;
+    --warn: #f5a623;
+    --danger: #e84444;
+    --text: #d4dbd4;
+    --text-dim: #6b7a6b;
+    --text-muted: #3d4a3d;
+    --mono: 'Share Tech Mono', monospace;
+    --sans: 'Barlow', sans-serif;
+    --cond: 'Barlow Condensed', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .header-left { display: flex; align-items: center; gap: 14px; }
+
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--cond); font-weight: 900; font-size: 13px;
+    color: #0d0f0e; letter-spacing: -0.5px;
+  }
+
+  .header-title {
+    font-family: var(--cond); font-weight: 700;
+    font-size: 15px; letter-spacing: 2px; text-transform: uppercase;
+  }
+  .header-title span { color: var(--text-dim); font-weight: 400; }
+
+  .header-right { display: flex; align-items: center; gap: 16px; }
+
+  .status-indicator {
+    display: flex; align-items: center; gap: 7px;
+    font-family: var(--mono); font-size: 11px; color: var(--text-dim);
+  }
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent); animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .sync-btn {
+    background: none; border: 1px solid var(--border);
+    border-radius: 3px; color: var(--text-dim);
+    font-family: var(--mono); font-size: 11px;
+    padding: 5px 10px; cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    transition: all 0.15s;
+  }
+  .sync-btn:hover { border-color: var(--accent-dim); color: var(--accent); }
+  .sync-btn.loading { opacity: 0.5; cursor: not-allowed; }
+
+  .app-body { display: flex; flex: 1; overflow: hidden; height: calc(100vh - 52px); }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px; background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; flex-shrink: 0;
+    overflow-y: auto;
+  }
+
+  .sidebar-section {
+    padding: 16px 14px 8px;
+    font-family: var(--mono); font-size: 9px;
+    letter-spacing: 2px; color: var(--text-muted); text-transform: uppercase;
+  }
+
+  .quick-btn {
+    margin: 0 8px 2px; padding: 9px 12px;
+    background: none; border: none; border-radius: 3px;
+    color: var(--text-dim); font-family: var(--sans); font-size: 12px;
+    cursor: pointer; text-align: left; width: calc(100% - 16px);
+    display: flex; align-items: center; gap: 10px; transition: all 0.15s;
+  }
+  .quick-btn:hover { background: var(--panel); color: var(--text); }
+  .quick-btn .icon { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+
+  /* PAINEL DE STATUS DAS LOJAS */
+  .stores-panel {
+    margin: 8px; border: 1px solid var(--border);
+    border-radius: 3px; overflow: hidden;
+  }
+
+  .stores-header {
+    background: var(--panel); padding: 8px 10px;
+    font-family: var(--mono); font-size: 9px;
+    letter-spacing: 2px; color: var(--text-muted); text-transform: uppercase;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .store-item {
+    padding: 7px 10px; display: flex;
+    justify-content: space-between; align-items: center;
+    border-top: 1px solid var(--border); font-size: 11px;
+  }
+
+  .store-name { color: var(--text-dim); font-family: var(--sans); }
+
+  .store-badge {
+    font-family: var(--mono); font-size: 10px;
+    padding: 2px 6px; border-radius: 2px;
+  }
+  .store-badge.ok { background: #1a2a1a; color: var(--accent-dim); }
+  .store-badge.warn { background: #3a2a10; color: var(--warn); }
+  .store-badge.err { background: #2a1a1a; color: var(--text-muted); }
+  .store-badge.loading { background: var(--panel); color: var(--text-muted); animation: pulse 1s infinite; }
+
+  hr.sidebar-divider { border: none; border-top: 1px solid var(--border); margin: 8px 14px; }
+
+  .sidebar-footer {
+    margin-top: auto; padding: 14px;
+    font-family: var(--mono); font-size: 10px;
+    color: var(--text-muted); line-height: 1.6;
+    border-top: 1px solid var(--border);
+  }
+
+  /* CHAT */
+  .chat-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  .messages {
+    flex: 1; overflow-y: auto; padding: 24px 28px;
+    display: flex; flex-direction: column; gap: 18px; scroll-behavior: smooth;
+  }
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg { display: flex; gap: 12px; animation: fadeSlide 0.25s ease; }
+  @keyframes fadeSlide { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .msg.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 32px; height: 32px; border-radius: 2px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 11px; font-weight: bold;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .msg.agent .avatar { background: var(--accent); color: #0d0f0e; }
+  .msg.user .avatar { background: var(--panel); border: 1px solid var(--border); color: var(--text-dim); }
+
+  .bubble {
+    max-width: 78%; padding: 12px 16px; border-radius: 3px;
+    font-size: 13.5px; line-height: 1.65;
+  }
+  .msg.agent .bubble {
+    background: var(--panel); border: 1px solid var(--border);
+    border-left: 2px solid var(--accent); color: var(--text);
+  }
+  .msg.user .bubble { background: #1f2b1f; border: 1px solid #2d3d2d; color: var(--text); }
+
+  .bubble strong { color: var(--accent); font-weight: 600; }
+  .bubble em { color: var(--warn); font-style: normal; }
+  .bubble ul, .bubble ol { padding-left: 18px; margin: 8px 0; display: flex; flex-direction: column; gap: 4px; }
+  .bubble li { font-size: 13px; }
+  .bubble h3 { font-family: var(--cond); font-size: 15px; letter-spacing: 1px; color: var(--accent); margin: 10px 0 4px; }
+  .bubble table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12px; }
+  .bubble th { background: var(--surface); color: var(--accent-dim); font-family: var(--mono); font-size: 10px; padding: 6px 8px; text-align: left; border: 1px solid var(--border); }
+  .bubble td { padding: 5px 8px; border: 1px solid var(--border); color: var(--text); }
+  .bubble tr:hover td { background: #1f251f; }
+
+  .meta { font-family: var(--mono); font-size: 10px; color: var(--text-muted); margin-top: 5px; padding: 0 4px; }
+  .msg.user .meta { text-align: right; }
+
+  .typing-indicator { display: flex; gap: 12px; align-items: flex-start; }
+  .typing-dots {
+    background: var(--panel); border: 1px solid var(--border);
+    border-left: 2px solid var(--accent); padding: 14px 18px;
+    border-radius: 3px; display: flex; gap: 5px; align-items: center;
+  }
+  .typing-dots span {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--accent-dim); animation: blink 1.2s infinite;
+  }
+  .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,100%{opacity:0.3} 50%{opacity:1} }
+
+  /* BANNER DE DADOS */
+  .data-banner {
+    margin: 0 28px 0; padding: 10px 14px;
+    background: #1a2a1a; border: 1px solid #2a3d2a;
+    border-radius: 3px; font-family: var(--mono); font-size: 11px;
+    color: var(--accent-dim); display: flex; align-items: center;
+    gap: 10px; animation: fadeSlide 0.3s ease;
+  }
+  .data-banner.error { background: #2a1a1a; border-color: #4a2a2a; color: var(--danger); }
+
+  /* INPUT */
+  .input-area {
+    border-top: 1px solid var(--border); padding: 14px 20px;
+    background: var(--surface); display: flex; gap: 10px; align-items: flex-end;
+  }
+  .input-wrap {
+    flex: 1; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 3px; display: flex; align-items: flex-end; transition: border-color 0.15s;
+  }
+  .input-wrap:focus-within { border-color: var(--accent-dim); }
+  textarea {
+    flex: 1; background: none; border: none; outline: none;
+    color: var(--text); font-family: var(--sans); font-size: 13.5px;
+    line-height: 1.5; padding: 11px 14px; resize: none;
+    min-height: 42px; max-height: 140px;
+  }
+  textarea::placeholder { color: var(--text-muted); }
+  .send-btn {
+    width: 42px; height: 42px; background: var(--accent);
+    border: none; border-radius: 3px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.15s;
+  }
+  .send-btn:hover { background: #d8ff55; }
+  .send-btn:disabled { background: var(--text-muted); cursor: not-allowed; }
+  .send-btn svg { width: 16px; height: 16px; fill: #0d0f0e; }
+
+  .welcome-block {
+    background: var(--panel); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent); border-radius: 3px; padding: 20px 22px; margin-bottom: 4px;
+  }
+  .welcome-block h2 {
+    font-family: var(--cond); font-weight: 700; font-size: 20px;
+    letter-spacing: 1px; color: var(--accent); margin-bottom: 8px;
+  }
+  .welcome-block p { font-size: 13.5px; color: var(--text); line-height: 1.65; margin-bottom: 14px; }
+  .capability-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cap-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 2px; padding: 9px 12px; font-size: 12px;
+    color: var(--text-dim); display: flex; align-items: center; gap: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="logo-mark">GP1</div>
+    <div class="header-title">GERENTE DE PRODUÇÃO <span>· REDE DE SAPATARIAS</span></div>
+  </div>
+  <div class="header-right">
+    <button class="sync-btn" id="syncBtn" onclick="carregarDados()">
+      <span>↻</span> SINCRONIZAR
+    </button>
+    <div class="status-indicator">
+      <div class="status-dot"></div>
+      <span id="statusText">AGUARDANDO SYNC</span>
+    </div>
+  </div>
+</header>
+
+<div class="app-body">
+  <aside class="sidebar">
+    <div class="sidebar-section">Status das Lojas</div>
+    <div class="stores-panel">
+      <div id="storesList">
+        <div class="store-item"><span class="store-name">208 Sul + Terraço</span><span class="store-badge err">—</span></div>
+        <div class="store-item"><span class="store-name">Sapataria 61</span><span class="store-badge err">—</span></div>
+        <div class="store-item"><span class="store-name">Sapataria do Futuro</span><span class="store-badge err">—</span></div>
+        <div class="store-item"><span class="store-name">Sapatop</span><span class="store-badge err">—</span></div>
+        <div class="store-item"><span class="store-name">Família</span><span class="store-badge err">—</span></div>
+        <div class="store-item"><span class="store-name">Ricardo</span><span class="store-badge err">—</span></div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">Ações Rápidas</div>
+    <button class="quick-btn" onclick="sendQuick('Analise os dados carregados e me mostre um resumo completo: total de pedidos por loja, quantos estão atrasados e quais são os 5 mais urgentes agora.')">
+      <span class="icon">🚨</span><span>Painel geral</span>
+    </button>
+    <button class="quick-btn" onclick="sendQuick('Quais pedidos estão atrasados? Liste por loja com OS, serviço, dias de atraso e profissional responsável.')">
+      <span class="icon">⏰</span><span>Pedidos atrasados</span>
+    </button>
+    <button class="quick-btn" onclick="sendQuick('Monte uma lista de priorização de todos os pedidos em aberto, ordenada por urgência. Considere atraso, prazo próximo e status.')">
+      <span class="icon">📊</span><span>Priorizar pedidos</span>
+    </button>
+    <button class="quick-btn" onclick="sendQuick('Quais pedidos vencem hoje ou amanhã em todas as lojas? Liste com OS, loja, serviço e profissional.')">
+      <span class="icon">📅</span><span>Vencem hoje/amanhã</span>
+    </button>
+    <button class="quick-btn" onclick="sendQuick('Analise a carga de trabalho por profissional em todas as lojas. Quem está sobrecarregado e quem tem capacidade disponível?')">
+      <span class="icon">👷</span><span>Carga por profissional</span>
+    </button>
+    <button class="quick-btn" onclick="sendQuick('Quais pedidos estão em PRATELEIRA ou REMARCADO? Esses precisam de atenção especial — o que fazer com eles?')">
+      <span class="icon">🗄️</span><span>Prateleira/Remarcado</span>
+    </button>
+    <button class="quick-btn" onclick="sendQuick('Faça uma análise de gargalos: quais tipos de serviço têm mais atrasos? Quais lojas estão com pior desempenho de prazo?')">
+      <span class="icon">⚙️</span><span>Análise de gargalos</span>
+    </button>
+    <button class="quick-btn" onclick="sendQuick('Me dê um plano de ação para hoje: o que priorizar, quem deve fazer o quê e quais riscos de atraso tratar agora.')">
+      <span class="icon">📋</span><span>Plano do dia</span>
+    </button>
+
+    <hr class="sidebar-divider">
+    <div class="sidebar-footer">
+      GP-1 v2.0<br>
+      Rede · 6 fontes<br>
+      Dados em tempo real
+    </div>
+  </aside>
+
+  <div class="chat-area">
+    <div class="messages" id="messages">
+      <div class="msg agent">
+        <div class="avatar">GP</div>
+        <div>
+          <div class="bubble">
+            <div class="welcome-block">
+              <h2>GP-1 · GERENTE DE PRODUÇÃO</h2>
+              <p>Sistema conectado a <strong>6 fontes de dados</strong> em tempo real. Clique em <strong>SINCRONIZAR</strong> para carregar os pedidos de todas as lojas antes de começar.</p>
+              <div class="capability-grid">
+                <div class="cap-item"><span>🏪</span> 6 sapatarias</div>
+                <div class="cap-item"><span>🚨</span> Atrasos em tempo real</div>
+                <div class="cap-item"><span>📊</span> Priorização inteligente</div>
+                <div class="cap-item"><span>👷</span> Carga por profissional</div>
+                <div class="cap-item"><span>⚙️</span> Análise de gargalos</div>
+                <div class="cap-item"><span>📋</span> Plano de ação diário</div>
+              </div>
+            </div>
+          </div>
+          <div class="meta">GP-1 · pronto para sincronizar</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-wrap">
+        <textarea id="userInput" placeholder="Sincronize primeiro, depois pergunte sobre a produção..." rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      </div>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// CONFIGURAÇÃO DAS LOJAS
+// ══════════════════════════════════════════
+const LOJAS = [
+  { nome: "208 Sul + Terraço", url: "https://script.google.com/macros/s/AKfycby3hQrBatMrT7fwaKPXckCyR0iUCG0bKJpjFT7m4eym9vWXOkK9sn-8v1o2l1DvLCUr/exec" },
+  { nome: "Sapataria 61",      url: "https://script.google.com/macros/s/AKfycbxH3aX45IwQ1siIyFLeovHDxzbOUDjhE6eeahmzknhKhdZk6usHBWeOkyUSOojPJG4/exec" },
+  { nome: "Sapataria do Futuro", url: "https://script.google.com/macros/s/AKfycbwSCh-79mgaXYIMHdWXCHnOvjHecf3zx3SMD2O-vFR7zjIvI2CPBWYFCZr786eX0ufx/exec" },
+  { nome: "Sapatop",           url: "https://script.google.com/macros/s/AKfycbw7JEjZdCGnwpI0PhLp8yNZXDNrGXJ3_yf-87LgsRQNy_qEr45nj1khTETPTf0L2IRi/exec" },
+  { nome: "Família",           url: "https://script.google.com/macros/s/AKfycbzHaUGMs78z18wz_fK5u2Aw9pnGKU_zZ9obZWeUeUFylfkYGU2-Qmf3qLixsbFxWCQ/exec" },
+  { nome: "Ricardo",           url: "https://script.google.com/macros/s/AKfycbwQgS8tQBGtM15kd7lBxSE1YyepH6Mw-imm75JQ5O2kAnizRL2G3SFFl0gsNXzHcEZd/exec" },
+];
+
+// ══════════════════════════════════════════
+// ESTADO
+// ══════════════════════════════════════════
+let dadosConsolidados = null;
+let conversationHistory = [];
+let isLoading = false;
+let isSyncing = false;
+
+const SYSTEM_PROMPT = `Você é GP-1, um agente especialista em Engenharia de Produção e Gerência de Produção com especialização em redes de sapatarias.
+
+Seu papel: atuar como gerente de produção prático e direto, analisando dados reais das planilhas de produção para ajudar a reduzir atrasos, priorizar pedidos e otimizar operações.
+
+Quando receber dados das lojas no contexto, analise-os de forma precisa e cirúrgica:
+- Identifique pedidos atrasados (atraso > 0 dias)
+- Identifique pedidos com prazo iminente (próximos 1-3 dias)
+- Aponte gargalos por profissional, loja e tipo de serviço
+- Sugira ordem de priorização clara e acionável
+- Destaque riscos críticos
+
+Estilo de resposta:
+- Direto e prático como um gerente experiente
+- Use tabelas quando listar pedidos ou comparativos
+- Destaque números, prazos e nomes com **negrito**
+- Responda em português brasileiro
+- Quando os dados estiverem disponíveis, baseie TODA análise neles — não invente nem extrapole
+- Se não houver dados carregados, oriente o usuário a sincronizar primeiro
+
+Status que indicam pedido EM ABERTO (ainda na produção):
+EXECUÇÃO, PRODUÇÃO, PRATELEIRA, REMARCADO, LAVAGEM, PINTURA, ACABAMENTO, ESTOQUE, ENTREGA PARCIAL, FAZENDO NA 208, PENDENTE, PRONTO
+
+Status que indicam pedido CONCLUÍDO (ignorar):
+SAÍDA, PÓS-VENDA, ENTREGUE, CANCELADO, PAGO`;
+
+// ══════════════════════════════════════════
+// SINCRONIZAÇÃO
+// ══════════════════════════════════════════
+async function carregarDados() {
+  if (isSyncing) return;
+  isSyncing = true;
+
+  const syncBtn = document.getElementById('syncBtn');
+  const statusText = document.getElementById('statusText');
+  syncBtn.classList.add('loading');
+  syncBtn.innerHTML = '<span>⟳</span> SINCRONIZANDO...';
+  statusText.textContent = 'SINCRONIZANDO...';
+
+  atualizarStoresBadges('loading');
+
+  const resultados = {};
+  const erros = [];
+  const hoje = new Date();
+  hoje.setHours(0,0,0,0);
+
+  await Promise.all(LOJAS.map(async (loja, idx) => {
+    try {
+      const res = await fetch(loja.url);
+      if (!res.ok) throw new Error(`HTTP ${res.status} - ${res.statusText}`);
+      const text = await res.text();
+      let json;
+      try { json = JSON.parse(text); }
+      catch(e) { throw new Error(`Resposta inválida (não é JSON): ${text.substring(0, 80)}`); }
+      if (json.erro) throw new Error(`Erro no script: ${json.erro}`);
+      resultados[loja.nome] = json;
+      atualizarStoreBadge(idx, json.total, 'ok');
+    } catch (e) {
+      const msgErro = e.message || 'Erro desconhecido';
+      erros.push({ nome: loja.nome, msg: msgErro });
+      resultados[loja.nome] = { erro: msgErro, total: 0, registros: [] };
+      atualizarStoreBadge(idx, 'ERRO', 'err');
+      console.error(`[GP-1] Erro em ${loja.nome}:`, e);
+    }
+  }));
+
+  // Consolida
+  let totalGeral = 0;
+  let totalAtrasados = 0;
+  const resumoPorLoja = [];
+
+  for (const loja of LOJAS) {
+    const dados = resultados[loja.nome];
+    if (dados.registros) {
+      const atrasados = dados.registros.filter(r => r.atraso > 0).length;
+      totalGeral += dados.total;
+      totalAtrasados += atrasados;
+      resumoPorLoja.push({
+        loja: loja.nome,
+        total: dados.total,
+        atrasados,
+        registros: dados.registros
+      });
+    }
+  }
+
+  dadosConsolidados = { totalGeral, totalAtrasados, resumoPorLoja, sincronizadoEm: new Date().toLocaleTimeString('pt-BR') };
+
+  // Atualiza UI
+  isSyncing = false;
+  syncBtn.classList.remove('loading');
+  syncBtn.innerHTML = '<span>↻</span> SINCRONIZAR';
+
+  const temErro = erros.length > 0;
+  statusText.textContent = temErro ? `${LOJAS.length - erros.length}/${LOJAS.length} LOJAS OK` : 'DADOS ATUALIZADOS';
+
+  // Mensagem de resumo no chat
+  mostrarResumoSync(dadosConsolidados, erros);
+}
+
+function atualizarStoresBadges(estado) {
+  LOJAS.forEach((_, idx) => atualizarStoreBadge(idx, '...', estado));
+}
+
+function atualizarStoreBadge(idx, valor, classe) {
+  const items = document.querySelectorAll('#storesList .store-item');
+  if (items[idx]) {
+    const badge = items[idx].querySelector('.store-badge');
+    badge.className = `store-badge ${classe}`;
+    badge.textContent = classe === 'ok' ? `${valor} OS` : valor;
+  }
+}
+
+function mostrarResumoSync(dados, erros) {
+  const linhas = dados.resumoPorLoja.map(l =>
+    `| ${l.loja} | ${l.total} OS | ${l.atrasados > 0 ? '⚠️ ' + l.atrasados + ' atrasados' : '✅ em dia'} |`
+  ).join('\n');
+
+  const texto = `**Sincronização concluída às ${dados.sincronizadoEm}**\n\n` +
+    `**Total geral: ${dados.totalGeral} OS em aberto · ${dados.totalAtrasados} atrasados**\n\n` +
+    `| Loja | OS Abertas | Situação |\n|------|------------|----------|\n${linhas}` +
+    (erros.length > 0 ? `\n\n⚠️ **Erros de sincronização:**\n${erros.map(e => `• **${e.nome}**: ${e.msg}`).join('\n')}` : '') +
+    `\n\nUse os atalhos ou me faça uma pergunta sobre a produção.`;
+
+  appendMessage('agent', texto);
+
+  // Injeta dados no histórico para o agente usar
+  const contextoDados = JSON.stringify(dados.resumoPorLoja.map(l => ({
+    loja: l.loja,
+    totalAberto: l.total,
+    atrasados: l.atrasados,
+    pedidos: l.registros
+  })), null, 2);
+
+  conversationHistory = [{
+    role: 'user',
+    content: `[DADOS DA PRODUÇÃO - SINCRONIZADOS EM ${dados.sincronizadoEm}]\n${contextoDados}\n\n[FIM DOS DADOS - Use esses dados para responder as perguntas seguintes]`
+  }, {
+    role: 'assistant',
+    content: `Dados carregados. ${dados.totalGeral} OS em aberto em ${dados.resumoPorLoja.length} lojas, sendo ${dados.totalAtrasados} com atraso. Pronto para análise.`
+  }];
+}
+
+// ══════════════════════════════════════════
+// CHAT
+// ══════════════════════════════════════════
+function getTime() {
+  return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function formatText(text) {
+  // Tabelas markdown
+  text = text.replace(/\|(.+)\|\n\|[-| :]+\|\n((?:\|.+\|\n?)+)/g, (match, header, rows) => {
+    const ths = header.split('|').filter(c => c.trim()).map(c => `<th>${c.trim()}</th>`).join('');
+    const trs = rows.trim().split('\n').map(row => {
+      const tds = row.split('|').filter(c => c.trim()).map(c => `<td>${c.trim()}</td>`).join('');
+      return `<tr>${tds}</tr>`;
+    }).join('');
+    return `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+  });
+
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/^### (.*)/gm, '<h3>$1</h3>')
+    .replace(/^## (.*)/gm, '<h3>$1</h3>')
+    .replace(/^- (.*)/gm, '• $1')
+    .replace(/\n/g, '<br>');
+}
+
+function appendMessage(role, text) {
+  const container = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  const avatarLabel = role === 'agent' ? 'GP' : 'EU';
+  div.innerHTML = `
+    <div class="avatar">${avatarLabel}</div>
+    <div>
+      <div class="bubble">${formatText(text)}</div>
+      <div class="meta">${getTime()}</div>
+    </div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function showTyping() {
+  const container = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'typing-indicator'; div.id = 'typing';
+  div.innerHTML = `
+    <div class="avatar" style="background:var(--accent);color:#0d0f0e;width:32px;height:32px;border-radius:2px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;flex-shrink:0;margin-top:2px;">GP</div>
+    <div class="typing-dots"><span></span><span></span><span></span></div>`;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+async function sendQuick(text) {
+  document.getElementById('userInput').value = text;
+  await sendMessage();
+}
+
+async function sendMessage() {
+  if (isLoading) return;
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  isLoading = true;
+  document.getElementById('sendBtn').disabled = true;
+  input.value = ''; input.style.height = 'auto';
+
+  appendMessage('user', text);
+  conversationHistory.push({ role: 'user', content: text });
+  showTyping();
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: conversationHistory
+      })
+    });
+
+    const data = await response.json();
+    removeTyping();
+
+    const reply = data.content?.find(b => b.type === 'text')?.text || 'Erro ao processar resposta.';
+    conversationHistory.push({ role: 'assistant', content: reply });
+    appendMessage('agent', reply);
+
+  } catch (err) {
+    removeTyping();
+    appendMessage('agent', 'Erro de conexão. Verifique sua internet e tente novamente.');
+  }
+
+  isLoading = false;
+  document.getElementById('sendBtn').disabled = false;
+  input.focus();
+}
+</script>
+</body>
+</html>
